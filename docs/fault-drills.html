@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Action recovery fault drills</title>
+<style>
+:root{color-scheme:light;color:#24251d;background:#f5f2e8;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}main{width:min(1100px,calc(100% - 36px));margin:auto;padding:34px 0 50px}.head{color:#284538;border-bottom:2px solid #345846;padding-bottom:22px}
+h1{font:normal clamp(2.5rem,6vw,4.8rem)/.99 Georgia,serif;letter-spacing:-.055em;margin:8px 0 14px}p{margin:.4rem 0}.caption{color:#5d6254}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);background:#d2d9cb;border:1px solid #c6cdbc;gap:1px;margin:19px 0 24px}
+.stats div{padding:13px;background:#e6eadf}.stats b{display:block;font:2.1rem Georgia,serif;color:#284538}
+.grid{display:grid;gap:9px}article{background:#fffdf7;border:1px solid #ded7c8;padding:15px}
+h2{font-size:1.03rem;margin:0}.result{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.result div{background:#eceee4;padding:8px 11px}.result div+div{background:#f2e9dc}.eyebrow{font:700 .78rem ui-monospace,monospace;color:#395346}
+a{color:#2a543d}.pass{color:#295c39}.fail{color:#953c29}@media(max-width:580px){.stats{grid-template-columns:1fr}.result{grid-template-columns:1fr}}
+</style>
+<main>
+<header class="head"><span class="eyebrow">ACTION RECOVERY WORKBENCH</span><h1>Fault drill results</h1>
+<p>Compare the same simulated provider failures under a recovery policy and a blind-retry control.</p></header>
+<section class="stats" aria-label="Summary"><div><b>9/9</b> Guarded checks passed</div>
+<div><b>0</b> Duplicate effects · guarded</div>
+<div><b>4</b> Duplicate effects · blind retry</div></section>
+<div class="grid"><article><h2>Lost notification receipt · <span class="pass">Pass</span></h2>
+<p class="caption">A welcome message went out before the connection dropped. Read back its receipt to avoid sending it twice.</p>
+<div class="result"><div><span class="eyebrow">GUARDED</span><p>applied · 1 effects · 1 dispatch attempts</p></div>
+<div><span class="eyebrow">BLIND RETRY</span><p>applied · 2 effects · 2 dispatch attempts</p></div></div>
+</article><article><h2>Safe replay by key · <span class="pass">Pass</span></h2>
+<p class="caption">The CRM wrote a note but lost the response. Retry with the original key to retrieve the same receipt.</p>
+<div class="result"><div><span class="eyebrow">GUARDED</span><p>applied · 1 effects · 2 dispatch attempts</p></div>
+<div><span class="eyebrow">BLIND RETRY</span><p>applied · 1 effects · 2 dispatch attempts</p></div></div>
+</article><article><h2>Timeout before the write · <span class="pass">Pass</span></h2>
+<p class="caption">The request never reached the CRM. Confirm absence in the authoritative log before retrying.</p>
+<div class="result"><div><span class="eyebrow">GUARDED</span><p>applied · 1 effects · 2 dispatch attempts</p></div>
+<div><span class="eyebrow">BLIND RETRY</span><p>applied · 1 effects · 2 dispatch attempts</p></div></div>
+</article><article><h2>Stale search results · <span class="pass">Pass</span></h2>
+<p class="caption">A delayed replica omits a delivered message. An empty result from this source cannot clear a retry.</p>
+<div class="result"><div><span class="eyebrow">GUARDED</span><p>unknown · 1 effects · 1 dispatch attempts</p></div>
+<div><span class="eyebrow">BLIND RETRY</span><p>applied · 2 effects · 2 dispatch attempts</p></div></div>
+</article><article><h2>Receipt service offline · <span class="pass">Pass</span></h2>
+<p class="caption">The CRM lost its response and lookup is down. Keep the action on hold until evidence is available.</p>
+<div class="result"><div><span class="eyebrow">GUARDED</span><p>unknown · 1 effects · 1 dispatch attempts</p></div>
+<div><span class="eyebrow">BLIND RETRY</span><p>applied · 2 effects · 2 dispatch attempts</p></div></div>
+</article><article><h2>Closed account · <span class="pass">Pass</span></h2>
+<p class="caption">The provider permanently rejected delivery. Stop sending to this destination.</p>
+<div class="result"><div><span class="eyebrow">GUARDED</span><p>failed · 0 effects · 1 dispatch attempts</p></div>
+<div><span class="eyebrow">BLIND RETRY</span><p>failed · 0 effects · 1 dispatch attempts</p></div></div>
+</article><article><h2>Rate limit before processing · <span class="pass">Pass</span></h2>
+<p class="caption">The CRM explicitly declined the write before processing it. A later retry is safe.</p>
+<div class="result"><div><span class="eyebrow">GUARDED</span><p>applied · 1 effects · 2 dispatch attempts</p></div>
+<div><span class="eyebrow">BLIND RETRY</span><p>applied · 1 effects · 2 dispatch attempts</p></div></div>
+</article><article><h2>Receipt points to another lead · <span class="pass">Pass</span></h2>
+<p class="caption">The provider used the wrong target. Check the receipt and escalate the mismatch for review.</p>
+<div class="result"><div><span class="eyebrow">GUARDED</span><p>conflict · 1 effects · 1 dispatch attempts</p></div>
+<div><span class="eyebrow">BLIND RETRY</span><p>applied · 2 effects · 2 dispatch attempts</p></div></div>
+</article><article><h2>Refund awaiting review · <span class="pass">Pass</span></h2>
+<p class="caption">The agent proposed a refund. An operator must review the amount and record a decision before dispatch.</p>
+<div class="result"><div><span class="eyebrow">GUARDED</span><p>pending_approval · 0 effects · 0 dispatch attempts</p></div>
+<div><span class="eyebrow">BLIND RETRY</span><p>applied · 1 effects · 1 dispatch attempts</p></div></div>
+</article></div>
+<p class="caption">Controlled fault drills with synthetic actions. The observed counts describe this suite.</p>
+</main></html>

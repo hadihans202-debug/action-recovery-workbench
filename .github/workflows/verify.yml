@@ -1,0 +1,26 @@
+name: Verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+      - run: node workbench.mjs benchmark --out benchmark.json
+      - run: node workbench.mjs benchmark --format html --out fault-drills.html
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fault-drills-node-${{ matrix.node }}
+          path: |
+            benchmark.json
+            fault-drills.html

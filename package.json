@@ -1,0 +1,13 @@
+{
+  "name": "action-recovery-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "start": "node workbench.mjs serve",
+    "demo": "node workbench.mjs serve --seed",
+    "benchmark": "node workbench.mjs benchmark",
+    "test": "node --test"
+  }
+}
