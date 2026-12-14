@@ -43,3 +43,14 @@ For a local workflow, see the [HTTP example and operator runbook](docs/runbook.m
 ## Data and scope
 
 This is a local simulator for rehearsal and integration development. Use synthetic inputs. The workbench listens on loopback and the UI assumes one trusted operator process. The provider adapters are simulations. The UI approval name is a local audit annotation. Production use would require identity-backed authorization, vetted provider read-back and retention contracts, and a deployment boundary appropriate to the data.
+
+
+## Rehearse your own recovery sequence
+
+```sh
+node workbench.mjs rehearse --file examples/lost-receipt.json --out rehearsal.json
+```
+
+Copy the sample and change the simulated provider, action or sequence. The plan accepts 1–30 steps using `dispatch`, `reconcile`, `approve` or `reject`. Approval and rejection need an `actor` and `reason`. For each step, assert the resulting `state`, send `attempts` and durable `effects`, or use `{"blocked":true}` to check that the transition was refused. Use a fault from the benchmark or set `scenario` to `success` for normal simulated delivery. Use synthetic targets and treat the report as you would any shared test fixture.
+
+Each run starts with a fresh in-memory ledger and simulated provider. The JSON report includes observations up to the first mismatch plus the same checksummed evidence used by the console. Exit codes are 0 for all assertions passed, 1 for a mismatch and 2 for invalid input or an execution error.

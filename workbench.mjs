@@ -8,12 +8,14 @@ import { createRecovery } from './src/recovery.mjs';
 import { openSandbox } from './src/sandbox.mjs';
 import { scenarios, runBenchmark, runScenario } from './src/drills.mjs';
 import { benchmarkHtml, evidenceMarkdown, evidenceOtlp, makeEvidence, verifyEvidence } from './src/evidence.mjs';
+import { rehearse } from './src/rehearsal.mjs';
 import { createWorkbenchServer } from './src/http.mjs';
 
 const usage = `Action Recovery Workbench
 
   node workbench.mjs serve [--port 3860] [--data DIR] [--seed] [--memory]
   node workbench.mjs benchmark [--format json|html] [--out FILE]
+  node workbench.mjs rehearse --file FILE [--out FILE]
   node workbench.mjs verify EVIDENCE_JSON
   node workbench.mjs export ACTION_ID [--data DIR] [--format json|markdown|otlp] [--out FILE]
 `;
@@ -46,7 +48,7 @@ async function main() {
     allowPositionals: true,
     options: {
       help: { type: 'boolean' }, seed: { type: 'boolean' }, memory: { type: 'boolean' },
-      port: { type: 'string' }, data: { type: 'string' }, format: { type: 'string' }, out: { type: 'string' },
+      port: { type: 'string' }, data: { type: 'string' }, format: { type: 'string' }, out: { type: 'string' }, file: { type: 'string' },
     },
   });
   const [command, argument, extra] = positionals;
@@ -62,6 +64,15 @@ async function main() {
     const result = await runBenchmark();
     await output(format === 'html' ? benchmarkHtml(result) : json(result), values.out);
     if (result.summary.passed !== result.summary.total) process.exitCode = 1;
+    return;
+  }
+
+  if (command === 'rehearse') {
+    if (!values.file) throw new Error('Pass a rehearsal plan via --file');
+    const plan = JSON.parse((await readFile(values.file, 'utf8')).replace(/^\uFEFF/, ''));
+    const result = await rehearse(plan);
+    await output(json(result), values.out);
+    if (!result.passed) process.exitCode = 1;
     return;
   }
 

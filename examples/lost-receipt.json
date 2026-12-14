@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "name": "Recover lost legacy notification receipt",
+  "action": {
+    "kind": "notification",
+    "provider": "legacy",
+    "target": "welcome@example.test",
+    "scenario": "legacy_timeout"
+  },
+  "steps": [
+    {
+      "op": "dispatch",
+      "expect": {
+        "state": "unknown",
+        "attempts": 1,
+        "effects": 1
+      }
+    },
+    {
+      "op": "dispatch",
+      "expect": {
+        "blocked": true
+      }
+    },
+    {
+      "op": "reconcile",
+      "expect": {
+        "state": "applied",
+        "attempts": 1,
+        "effects": 1
+      }
+    }
+  ]
+}
