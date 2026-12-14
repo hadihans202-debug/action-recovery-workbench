@@ -70,9 +70,9 @@ export function createRecovery(ledger, providers, { now = Date.now } = {}) {
   });
   const detail = id => ledger.transaction(() => full(get(id)), false);
   const list = () => ledger.list().map(summary);
-  function counts() {
+  function counts(items = ledger.list()) {
     const values = Object.fromEntries(STATES.map(state => [state, 0]));
-    for (const action of ledger.list()) values[action.state]++;
+    for (const action of items) values[action.state]++;
     return values;
   }
 

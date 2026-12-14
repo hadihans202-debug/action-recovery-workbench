@@ -92,7 +92,10 @@ export async function createWorkbenchServer({ service, sandbox, scenarios, runSc
       if (request.method === 'GET') {
         const asset = assets.get(path);
         if (asset) return send(response, 200, asset.body, asset.type);
-        if (path === '/api/actions') return send(response, 200, { items: service.list(), counts: service.counts() });
+        if (path === '/api/actions') {
+          const items = service.list();
+          return send(response, 200, { items, counts: service.counts(items) });
+        }
         if (path === '/api/scenarios') return send(response, 200, { items: scenarios });
         if (path === '/api/benchmark') return send(response, 200, await loadBenchmark());
         if (path === '/api/benchmark/export') {

@@ -8,6 +8,7 @@ import { createRecovery } from './src/recovery.mjs';
 import { openSandbox } from './src/sandbox.mjs';
 import { scenarios, runBenchmark, runScenario } from './src/drills.mjs';
 import { benchmarkHtml, evidenceMarkdown, evidenceOtlp, makeEvidence, verifyEvidence } from './src/evidence.mjs';
+import { checkOutputPaths } from './src/paths.mjs';
 import { rehearse } from './src/rehearsal.mjs';
 import { createWorkbenchServer } from './src/http.mjs';
 
@@ -69,6 +70,7 @@ async function main() {
 
   if (command === 'rehearse') {
     if (!values.file) throw new Error('Pass a rehearsal plan via --file');
+    await checkOutputPaths([values.file], [values.out]);
     const plan = JSON.parse((await readFile(values.file, 'utf8')).replace(/^\uFEFF/, ''));
     const result = await rehearse(plan);
     await output(json(result), values.out);
@@ -89,7 +91,11 @@ async function main() {
     if (!argument) throw new Error('Pass an action ID');
     const format = values.format ?? 'json';
     if (!['json', 'markdown', 'otlp'].includes(format)) throw new Error('Choose json, markdown, or otlp');
-    await withDatabases(values.data, async (service, sandbox) => {
+    const directory = resolve(values.data ?? './data');
+    const databases = ['ledger.sqlite', 'provider.sqlite'].flatMap(file =>
+      ['', '-wal', '-shm', '-journal'].map(suffix => join(directory, file + suffix)));
+    await withDatabases(directory, async (service, sandbox) => {
+      await checkOutputPaths(databases, [values.out]);
       const action = service.detail(argument);
       const evidence = makeEvidence(action, sandbox.effects(action));
       const rendered = format === 'markdown' ? evidenceMarkdown(evidence)

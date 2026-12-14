@@ -61,9 +61,30 @@ export function makeEvidence(action, effects) {
   };
 }
 
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const hexTag = value => typeof value === 'string' && /^[a-f0-9]{16}$/.test(value);
+const nullable = (value, validate) => value === null || validate(value);
+const validLabel = value => label(value) !== null;
+const timestamp = value => typeof value === 'string' && iso(value) === value;
+const validNumber = value => integer(value) !== null;
+const entries = (value, validate) => Array.isArray(value) && value.every(row => object(row) && validate(row));
+
+function validPayload(data) {
+  return object(data) && hexTag(data.actionTag) && hexTag(data.operationTag) &&
+    [data.kind, data.provider, data.state].every(validLabel) && validNumber(data.version) &&
+    timestamp(data.createdAt) && timestamp(data.updatedAt) && nullable(data.receiptTag, hexTag) &&
+    nullable(data.approval, row => object(row) && validLabel(row.decision) && nullable(row.at, timestamp)) &&
+    entries(data.attempts, row => validNumber(row.number) && nullable(row.outcome, validLabel) &&
+      nullable(row.startedAt, timestamp) && nullable(row.finishedAt, timestamp) && nullable(row.receiptTag, hexTag)) &&
+    entries(data.timeline, row => nullable(row.type, validLabel) && nullable(row.at, timestamp) &&
+      nullable(row.state, validLabel)) &&
+    entries(data.effects, row => nullable(row.receiptTag, hexTag) && nullable(row.at, timestamp) &&
+      nullable(row.attempt, validNumber));
+}
+
 export function verifyEvidence(bundle) {
-  if (bundle?.schema !== 'action-recovery-evidence/v1' || !/^sha256:[a-f0-9]{64}$/.test(bundle.digest ?? '') ||
-      !bundle.payload || Array.isArray(bundle.payload) || typeof bundle.payload !== 'object') return false;
+  if (bundle?.schema !== 'action-recovery-evidence/v1' || typeof bundle.digest !== 'string' ||
+      !/^sha256:[a-f0-9]{64}$/.test(bundle.digest) || !validPayload(bundle.payload)) return false;
   const expected = hash(canonical(bundle.payload));
   return timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(bundle.digest.slice(7), 'hex'));
 }

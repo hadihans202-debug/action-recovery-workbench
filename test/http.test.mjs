@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { createRecovery } from '../src/recovery.mjs';
@@ -8,8 +9,10 @@ import { openSandbox } from '../src/sandbox.mjs';
 import { scenarios, runScenario, runBenchmark } from '../src/drills.mjs';
 import { makeEvidence, verifyEvidence } from '../src/evidence.mjs';
 
-async function fixture(context) {
+async function fixture(context, onList = () => {}) {
   const ledger = openLedger(':memory:');
+  const list = ledger.list;
+  ledger.list = () => { onList(); return list(); };
   const sandbox = openSandbox(':memory:');
   const service = createRecovery(ledger, sandbox.providers);
   const server = await createWorkbenchServer({ service, sandbox, scenarios, runScenario, runBenchmark,
@@ -105,4 +108,21 @@ test('canonical evidence checksum survives key order but rejects message changes
   assert.equal(verifyEvidence(changed), false);
   assert.equal(verifyEvidence(reordered), true);
   assert.equal(verifyEvidence({ ...bundle, digest: 'wrong' }), false);
+});
+
+
+test('action collection uses one ledger scan and counts the returned snapshot', async context => {
+  let scans = 0;
+  const address = await fixture(context, () => scans++);
+  await post(address, '/api/scenarios/approval/run', {});
+  scans = 0;
+  const result = await (await fetch(address + '/api/actions')).json();
+  assert.equal(scans, 1);
+  assert.equal(result.items.length, 1);
+  assert.equal(result.counts.pending_approval, 1);
+});
+
+test('matching checksum is insufficient when recovery evidence is missing', () => {
+  const digest = 'sha256:' + createHash('sha256').update('{}').digest('hex');
+  assert.equal(verifyEvidence({ schema: 'action-recovery-evidence/v1', payload: {}, digest }), false);
 });

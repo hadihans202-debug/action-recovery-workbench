@@ -53,4 +53,6 @@ node workbench.mjs rehearse --file examples/lost-receipt.json --out rehearsal.js
 
 Copy the sample and change the simulated provider, action or sequence. The plan accepts 1–30 steps using `dispatch`, `reconcile`, `approve` or `reject`. Approval and rejection need an `actor` and `reason`. For each step, assert the resulting `state`, send `attempts` and durable `effects`, or use `{"blocked":true}` to check that the transition was refused. Use a fault from the benchmark or set `scenario` to `success` for normal simulated delivery. Use synthetic targets and treat the report as you would any shared test fixture.
 
+Use a different file for the rehearsal plan and report. JSON evidence verification checks the content structure as well as the checksum.
+
 Each run starts with a fresh in-memory ledger and simulated provider. The JSON report includes observations up to the first mismatch plus the same checksummed evidence used by the console. Exit codes are 0 for all assertions passed, 1 for a mismatch and 2 for invalid input or an execution error.
